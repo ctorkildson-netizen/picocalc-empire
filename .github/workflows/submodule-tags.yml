@@ -1,0 +1,21 @@
+name: Submodule releases
+
+# Once a week, a pull request for each submodule with a new release tag, with
+# the build started on it as its check. The work is done by picocalc-extras'
+# workflow of the same name. Run it by hand from the Actions tab to look now.
+on:
+  schedule:
+    - cron: "41 20 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+jobs:
+  tags:
+    uses: ctorkildson-netizen/picocalc-extras/.github/workflows/submodule-tags.yml@main
+    with:
+      build_workflow: build.yml

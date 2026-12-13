@@ -2,7 +2,8 @@ name: Build
 
 # Builds empire.uf2 and, when a release is published, attaches it to the
 # release with its MD5 sum. On a pull request it only builds, as a check.
-# Run it by hand from the Actions tab to attach it to an older tag.
+# Run it by hand from the Actions tab to attach it to an older tag, or with
+# no tag to just build a branch (as the Submodule releases workflow does).
 on:
   release:
     types: [published]
@@ -10,8 +11,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build and attach to, e.g. v0.2-alpha"
-        required: true
+        description: "Release tag to build and attach to, e.g. v0.2-alpha (empty: just build this branch)"
+        required: false
 
 permissions:
   contents: write

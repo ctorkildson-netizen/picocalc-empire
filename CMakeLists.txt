@@ -36,13 +36,15 @@ pico_sdk_init()
 set(STARTER_KIT_SOURCES
     modules/picocalc-text-starter/drivers/audio.c
     modules/picocalc-text-starter/drivers/clib.c
-    modules/picocalc-text-starter/drivers/fat32.c
     modules/picocalc-text-starter/drivers/font-5x10.c
     modules/picocalc-text-starter/drivers/font-8x10.c
     modules/picocalc-text-starter/drivers/lcd.c
-    modules/picocalc-text-starter/drivers/sdcard.c
     modules/picocalc-text-starter/drivers/southbridge.c
 )
+
+# The SD card, through FatFs (text starter v0.17), as picocalc-extras sets it up
+include(${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-extras/fatfs/fatfs.cmake)
+picocalc_fatfs(${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-text-starter)
 
 file(GLOB PICOCALC_SOURCES CONFIGURE_DEPENDS
     picocalc/*.c
@@ -125,8 +127,15 @@ add_executable(picocalc-empire
     ${STARTER_KIT_SOURCES}
     ${PICOCALC_SOURCES}
     ${EMPIRE_SOURCES}
+    modules/picocalc-extras/screenshot/pdcshot.c
     main.c
     )
+
+# Shift+F5 screenshots are named empire-...bmp
+target_compile_definitions(picocalc-empire PRIVATE PICOCALC_APP_NAME=\"empire\")
+
+# The program is empire.uf2, so the shell starts it as "empire"
+set_target_properties(picocalc-empire PROPERTIES OUTPUT_NAME empire)
 
 add_dependencies(picocalc-empire patch_empire patch_pdcurses)
 
@@ -143,6 +152,8 @@ pico_enable_stdio_usb(picocalc-empire 0)
 
 # Add the standard library to the build
 target_link_libraries(picocalc-empire
+    picocalc_fs
+    hardware_powman
     pico_stdlib
     pico_printf
     pico_rand
@@ -161,6 +172,9 @@ target_include_directories(picocalc-empire PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/modules/PDCurses
     ${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-text-starter
     ${CMAKE_CURRENT_LIST_DIR}/picocalc
+    ${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-shell/include
+    ${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-extras
+    ${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-extras/screenshot
 )
 
 pico_add_extra_outputs(picocalc-empire)

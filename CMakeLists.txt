@@ -36,20 +36,30 @@ pico_sdk_init()
 set(STARTER_KIT_SOURCES
     modules/picocalc-text-starter/drivers/audio.c
     modules/picocalc-text-starter/drivers/clib.c
-    modules/picocalc-text-starter/drivers/fat32.c
     modules/picocalc-text-starter/drivers/font-5x10.c
     modules/picocalc-text-starter/drivers/font-8x10.c
     modules/picocalc-text-starter/drivers/lcd.c
-    modules/picocalc-text-starter/drivers/sdcard.c
     modules/picocalc-text-starter/drivers/southbridge.c
 )
+
+# The SD card, through FatFs (text starter v0.17), as picocalc-extras sets it up
+include(${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-extras/fatfs/fatfs.cmake)
+picocalc_fatfs(${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-text-starter)
 
 file(GLOB PICOCALC_SOURCES CONFIGURE_DEPENDS
     picocalc/*.c
 )
 
+# The copy doesn't exist yet on a fresh checkout, so list the files
+# from the submodule and name them as the copy step's byproducts.
+file(GLOB EMPIRE_SOURCES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_LIST_DIR}/modules/empire
+    ${CMAKE_CURRENT_LIST_DIR}/modules/empire/*.c
+)
+list(TRANSFORM EMPIRE_SOURCES PREPEND ${CMAKE_CURRENT_LIST_DIR}/empire/)
+
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_LIST_DIR}/empire/.patched
+    BYPRODUCTS ${EMPIRE_SOURCES}
     COMMAND ${CMAKE_COMMAND} -E rm -rf ${CMAKE_CURRENT_LIST_DIR}/empire
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_LIST_DIR}/modules/empire
@@ -67,9 +77,6 @@ add_custom_target(patch_empire ALL
     DEPENDS ${CMAKE_CURRENT_LIST_DIR}/empire/.patched
 )
 
-file(GLOB EMPIRE_SOURCES CONFIGURE_DEPENDS
-    empire/*.c
-)
 
 # Empire's own source is 1988-vintage K&R C (implicit function declarations,
 # old-style function definitions, and extern.h's globals declared without
@@ -94,8 +101,16 @@ set_source_files_properties(${EMPIRE_SOURCES} PROPERTIES COMPILE_OPTIONS "-std=g
 # rebuild of everything derived from it.
 set_source_files_properties(${EMPIRE_SOURCES} PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/empire/.patched)
 
+# The copy doesn't exist yet on a fresh checkout, so list the files
+# from the submodule and name them as the copy step's byproducts.
+file(GLOB PDCURSES_SOURCES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_LIST_DIR}/modules/PDCurses/pdcurses
+    ${CMAKE_CURRENT_LIST_DIR}/modules/PDCurses/pdcurses/*.c
+)
+list(TRANSFORM PDCURSES_SOURCES PREPEND ${CMAKE_CURRENT_LIST_DIR}/pdcurses/)
+
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_LIST_DIR}/pdcurses/.patched
+    BYPRODUCTS ${PDCURSES_SOURCES}
     COMMAND ${CMAKE_COMMAND} -E rm -rf ${CMAKE_CURRENT_LIST_DIR}/pdcurses
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_LIST_DIR}/modules/PDCurses/pdcurses
@@ -113,9 +128,6 @@ add_custom_target(patch_pdcurses ALL
     DEPENDS ${CMAKE_CURRENT_LIST_DIR}/pdcurses/.patched
 )
 
-file(GLOB PDCURSES_SOURCES CONFIGURE_DEPENDS
-    pdcurses/*.c
-)
 
 # Same staleness fix as EMPIRE_SOURCES above, for the pdcurses/ copy+patch step.
 set_source_files_properties(${PDCURSES_SOURCES} PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/pdcurses/.patched)
@@ -125,8 +137,15 @@ add_executable(picocalc-empire
     ${STARTER_KIT_SOURCES}
     ${PICOCALC_SOURCES}
     ${EMPIRE_SOURCES}
+    modules/picocalc-extras/screenshot/pdcshot.c
     main.c
     )
+
+# Shift+F5 screenshots are named empire-...bmp
+target_compile_definitions(picocalc-empire PRIVATE PICOCALC_APP_NAME=\"empire\")
+
+# The program is empire.uf2, so the shell starts it as "empire"
+set_target_properties(picocalc-empire PROPERTIES OUTPUT_NAME empire)
 
 add_dependencies(picocalc-empire patch_empire patch_pdcurses)
 
@@ -143,6 +162,8 @@ pico_enable_stdio_usb(picocalc-empire 0)
 
 # Add the standard library to the build
 target_link_libraries(picocalc-empire
+    picocalc_fs
+    hardware_powman
     pico_stdlib
     pico_printf
     pico_rand
@@ -161,6 +182,9 @@ target_include_directories(picocalc-empire PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/modules/PDCurses
     ${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-text-starter
     ${CMAKE_CURRENT_LIST_DIR}/picocalc
+    ${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-shell/include
+    ${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-extras
+    ${CMAKE_CURRENT_LIST_DIR}/modules/picocalc-extras/screenshot
 )
 
 pico_add_extra_outputs(picocalc-empire)

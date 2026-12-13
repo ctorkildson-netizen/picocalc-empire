@@ -32,27 +32,26 @@ manual you find doesn't match what's running on the device.
 ## Installing
 
 You need a PicoCalc with a **Pico 2 / Pico 2 W (RP2350)** module -- there is
-no RP2040 build -- plus the current keyboard BIOS (v1.7 at the time of
-writing) and pelrun's [uf2loader](https://github.com/pelrun/uf2loader)
-boot menu.
+no RP2040 build -- and Blair Leduc's
+[picocalc-shell](https://github.com/BlairLeduc/picocalc-shell).
 
-1. Download [`bin/picocalc-empire.uf2`](https://github.com/ctorkildson-netizen/picocalc-empire/raw/main/bin/picocalc-empire.uf2)
-   from this repository.
-2. Copy it into the `pico2-apps` folder on the PicoCalc's SD card.
-3. Power on while holding **Up** (or F1/F5) to get the uf2loader menu, and
-   pick `picocalc-empire`.
+1. Download `empire.uf2` from the
+   [latest release](https://github.com/ctorkildson-netizen/picocalc-empire/releases/latest).
+   `MD5SUMS.txt` beside it lets you check the download.
+2. Copy it into `/pico2-apps/` on the PicoCalc's SD card.
+3. At the shell, type `empire`.
 
-The last app you launched stays in flash and starts on every power-on, so
-hold Up whenever you want the menu back.
+## Keys
 
-Keep the SD card in: Empire saves `empsave.dat` there every 10 turns and on
-quit, and restores it automatically at startup.
+- **Movement** is Empire's own: `Q W E / A D / Z X C` around `S`.
+  The arrow keys are mapped to `h j k l`, which Empire does *not* use for
+  movement -- in particular `J` (shift-j) drops you into edit mode, where the
+  map can look blank while the cursor still moves. That is original 1988
+  behaviour, not a PicoCalc bug.
+- **Ctrl+Esc** saves the game and goes back to the shell.
+- **Shift+F5** takes a screenshot, saved in `/screenshots/` on the card.
 
-**Movement keys** are Empire's own: `Q W E / A D / Z X C` around `S`.
-The arrow keys are mapped to `h j k l`, which Empire does *not* use for
-movement -- in particular `J` (shift-j) drops you into edit mode, where the
-map can look blank while the cursor still moves. That is original 1988
-behaviour, not a PicoCalc bug.
+Empire keeps its save, `empsave.dat`, in `/empire/` on the card.
 
 ## What's different on the PicoCalc
 
@@ -70,22 +69,15 @@ map is 64×40 (was 100×60) and the piece pool is capped at 300 units (was
 estimated. There is no `-g`-style option to change it, on this device or in
 the original codebase this port targets.
 
-**Saving is fully automatic — you cannot lose more than a few turns of
-progress, and you don't have to do anything.** This is inherited directly
-from the original 1988 code, unmodified: the game autosaves to `empsave.dat`
-every 10 turns and again on quit, and it automatically tries to restore that
-file the instant it starts. Unlike Rogue's save-and-quit (single use, deleted
-on restore, by design), Empire's save is ordinary and reusable — you can
-resume the same save any number of times. There's no save/load menu and no
-key to remember.
-
-**If there's no SD card in the device at startup**, you'll see a message
-offering to wait for one to be inserted, or to continue without saving.
-Playing without a card works completely normally in every other way — the
-game just silently never saves, since every attempt to open `empsave.dat`
-fails safely (no crash, nothing drawn on top of the game screen) rather than
-retrying or warning you again mid-session. If you skip the prompt, treat it
-as your only warning.
+**Saving is mostly automatic -- you can lose at most the turns since the
+last save.** This is inherited directly from the original 1988 code,
+unmodified: the game autosaves to `empsave.dat` every 10 turns, and
+automatically tries to restore that file the instant it starts. **Quitting
+with `Q` does not save**, so press `S` first if you want to keep the turns
+since the last autosave, or leave with **Ctrl+Esc**, which saves for you.
+`S` saves at any time. Unlike Rogue's save-and-quit (single use, deleted
+on restore, by design), Empire's save is ordinary and reusable -- you can
+resume the same save any number of times.
 
 ## Credits
 

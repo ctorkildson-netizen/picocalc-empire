@@ -1,3 +1,4 @@
+#include <string.h>
 #include "pdcpicocalc.h"
 #include <drivers/southbridge.h>
 
@@ -59,15 +60,27 @@ static uint16_t _lookup_key(int keycode, bool shifted, bool control, bool alt)
         return keycode; // ASCII range
     }
 
+    /* PicoCalc port: Ctrl+Esc leaves the program, as in every program
+       of ours (see PDC_picocalc_quit() in main.c). */
+    if (keycode == PC_KEY_ESC && control)
+        return KEY_EXIT;
+
     for (size_t i = 0; i < sizeof(key_table) / sizeof(key_table[0]); i++)
     {
         if (key_table[i].keycode == keycode)
         {
-            if (shifted)
+            /* PicoCalc port: the keyboard BIOS (v1.7) applies Shift
+               itself -- Shift+/ already arrives as '?', Shift+F5 as F10
+               (0x90) -- but it ALSO reports the Shift key as held. This
+               table used to return its "shifted" column whenever Shift was
+               down, and that column is 0 for almost every key, so
+               F6..F10, Del, Backspace etc. were silently dropped while
+               Shift was held. Fall back to the normal mapping instead. */
+            if (shifted && key_table[i].shifted)
                 return key_table[i].shifted;
-            if (control)
+            if (control && key_table[i].control)
                 return key_table[i].control;
-            if (alt)
+            if (alt && key_table[i].alt)
                 return key_table[i].alt;
             return key_table[i].normal;
         }
@@ -167,8 +180,28 @@ void PDC_set_keyboard_binary(bool on)
     PDC_picocalc_start_keyboard();
 }
 
+bool PDC_picocalc_screenshot(void);   /* pdcshot.c */
+void PDC_picocalc_quit(void);         /* main.c: Ctrl+Esc */
+
 bool PDC_check_key(void)
 {
+    /* PicoCalc port: F10 saves a screenshot to the SD card (see
+       pdcshot.c) and is swallowed here, so the program never sees it --
+       done in PDC_check_key() rather than PDC_get_key() so a program
+       polling with nodelay()/timeout() doesn't block on it. Runs in the
+       program's own context (curses calls this), never in the keyboard
+       timer interrupt. A beep confirms the file was written. */
+    while (rx_head != rx_tail && !flush &&
+           (rx_buffer[rx_tail] == KEY_F(10) || rx_buffer[rx_tail] == KEY_EXIT))
+    {
+        int ch = rx_buffer[rx_tail];
+        rx_tail = (rx_tail + 1) & (KBD_BUFFER_SIZE - 1);
+        if (ch == KEY_EXIT)
+            PDC_picocalc_quit();     /* doesn't come back */
+        else if (PDC_picocalc_screenshot())
+            PDC_beep();
+    }
+
     return rx_head != rx_tail && !flush;
 }
 

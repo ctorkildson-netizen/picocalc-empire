@@ -50,8 +50,16 @@ file(GLOB PICOCALC_SOURCES CONFIGURE_DEPENDS
     picocalc/*.c
 )
 
+# The copy doesn't exist yet on a fresh checkout, so list the files
+# from the submodule and name them as the copy step's byproducts.
+file(GLOB EMPIRE_SOURCES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_LIST_DIR}/modules/empire
+    ${CMAKE_CURRENT_LIST_DIR}/modules/empire/*.c
+)
+list(TRANSFORM EMPIRE_SOURCES PREPEND ${CMAKE_CURRENT_LIST_DIR}/empire/)
+
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_LIST_DIR}/empire/.patched
+    BYPRODUCTS ${EMPIRE_SOURCES}
     COMMAND ${CMAKE_COMMAND} -E rm -rf ${CMAKE_CURRENT_LIST_DIR}/empire
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_LIST_DIR}/modules/empire
@@ -69,9 +77,6 @@ add_custom_target(patch_empire ALL
     DEPENDS ${CMAKE_CURRENT_LIST_DIR}/empire/.patched
 )
 
-file(GLOB EMPIRE_SOURCES CONFIGURE_DEPENDS
-    empire/*.c
-)
 
 # Empire's own source is 1988-vintage K&R C (implicit function declarations,
 # old-style function definitions, and extern.h's globals declared without
@@ -96,8 +101,16 @@ set_source_files_properties(${EMPIRE_SOURCES} PROPERTIES COMPILE_OPTIONS "-std=g
 # rebuild of everything derived from it.
 set_source_files_properties(${EMPIRE_SOURCES} PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/empire/.patched)
 
+# The copy doesn't exist yet on a fresh checkout, so list the files
+# from the submodule and name them as the copy step's byproducts.
+file(GLOB PDCURSES_SOURCES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_LIST_DIR}/modules/PDCurses/pdcurses
+    ${CMAKE_CURRENT_LIST_DIR}/modules/PDCurses/pdcurses/*.c
+)
+list(TRANSFORM PDCURSES_SOURCES PREPEND ${CMAKE_CURRENT_LIST_DIR}/pdcurses/)
+
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_LIST_DIR}/pdcurses/.patched
+    BYPRODUCTS ${PDCURSES_SOURCES}
     COMMAND ${CMAKE_COMMAND} -E rm -rf ${CMAKE_CURRENT_LIST_DIR}/pdcurses
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_LIST_DIR}/modules/PDCurses/pdcurses
@@ -115,9 +128,6 @@ add_custom_target(patch_pdcurses ALL
     DEPENDS ${CMAKE_CURRENT_LIST_DIR}/pdcurses/.patched
 )
 
-file(GLOB PDCURSES_SOURCES CONFIGURE_DEPENDS
-    pdcurses/*.c
-)
 
 # Same staleness fix as EMPIRE_SOURCES above, for the pdcurses/ copy+patch step.
 set_source_files_properties(${PDCURSES_SOURCES} PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/pdcurses/.patched)

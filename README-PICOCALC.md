@@ -36,7 +36,7 @@ no RP2040 build -- and Blair Leduc's
 [picocalc-shell](https://github.com/BlairLeduc/picocalc-shell).
 
 1. Download `empire.uf2` from the
-   [latest release](https://github.com/ctorkildson-netizen/picocalc-empire/releases/latest).
+   [Releases page](https://github.com/ctorkildson-netizen/picocalc-empire/releases).
    `MD5SUMS.txt` beside it lets you check the download.
 2. Copy it into `/pico2-apps/` on the PicoCalc's SD card.
 3. At the shell, type `empire`.
